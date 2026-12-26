@@ -1,0 +1,29 @@
+name: Auto sync fork from upstream
+
+on:
+  schedule:
+    - cron: '13 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: master
+      - name: Reset fork branch to upstream
+        run: |
+          git remote add upstream https://github.com/XX-net/XX-Net.git
+          git fetch upstream master
+          git checkout master
+          git reset --hard upstream/master
+          find .github/workflows -type f ! -name 'auto-sync.yml' -delete 2>/dev/null || true
+          git checkout ${{ github.sha }} -- .github/workflows/auto-sync.yml
+          git add -A .github/workflows
+          git -c user.name='github-actions' -c user.email='actions@github.com' commit -m 'Restore auto-sync workflow' || true
+          git push --force origin master
